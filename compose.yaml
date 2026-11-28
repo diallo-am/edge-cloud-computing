@@ -1,0 +1,33 @@
+services:
+  cloud:
+    build: .
+    user: "${DOCKER_UID:-1000}:${DOCKER_GID:-1000}"
+    environment:
+      SERVICE_ROLE: cloud
+      API_TOKEN: ${API_TOKEN:?Set API_TOKEN in the environment or .env}
+      TLS_CERT_FILE: /certs/server.crt
+      TLS_KEY_FILE: /certs/server.key
+    volumes:
+      - ./certs:/certs:ro
+    ports:
+      - "8444:8443"
+    restart: unless-stopped
+
+  edge:
+    build: .
+    user: "${DOCKER_UID:-1000}:${DOCKER_GID:-1000}"
+    depends_on:
+      - cloud
+    environment:
+      SERVICE_ROLE: edge
+      API_TOKEN: ${API_TOKEN:?Set API_TOKEN in the environment or .env}
+      CLOUD_API_TOKEN: ${API_TOKEN:?Set API_TOKEN in the environment or .env}
+      CLOUD_URL: https://cloud:8443
+      CLOUD_CA_FILE: /certs/server.crt
+      TLS_CERT_FILE: /certs/server.crt
+      TLS_KEY_FILE: /certs/server.key
+    volumes:
+      - ./certs:/certs:ro
+    ports:
+      - "8443:8443"
+    restart: unless-stopped
